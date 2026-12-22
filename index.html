@@ -1,0 +1,48 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Arena</title><meta name="theme-color" content="#07061a">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#f5f4ff;font:15px/1.4 system-ui,sans-serif;background:radial-gradient(600px 400px at 0 0,#5b2bff66,transparent),radial-gradient(500px 500px at 100% 30%,#00e58a44,transparent),#07061a fixed}
+main{max-width:620px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 14px 100px}
+h1{margin:0;font:italic 900 46px/1 system-ui;letter-spacing:-2px;background:linear-gradient(90deg,#3cffb0,#47c8ff,#c56bff);-webkit-background-clip:text;color:transparent}
+.c{background:#ffffff0d;border:1px solid #ffffff22;border-radius:20px;padding:14px;margin-top:12px;backdrop-filter:blur(12px)}
+.live{border-color:#ff2e63;box-shadow:0 0 28px #ff2e6377;animation:p 1.6s infinite alternate}@keyframes p{to{box-shadow:0 0 8px #ff2e6344}}
+@media(prefers-reduced-motion:reduce){.live{animation:none}}
+.r{display:flex;align-items:center;gap:12px}.g{flex:1;min-width:0}.av{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font:900 24px system-ui;background:linear-gradient(135deg,#7b3cff,#00c2ff)}
+small{color:#b9b6dd}a,button{font:inherit;color:#fff;text-decoration:none;border:0;border-radius:12px;padding:9px 13px;background:#ffffff1c;display:inline-block}
+.go{background:linear-gradient(90deg,#7b3cff,#ff2e8a)}b.on{color:#ff5c85}
+.p{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;font-weight:700}.p div:last-child{text-align:right}.s{font:900 24px system-ui;color:#3cffb0}
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:600px;margin:auto;display:flex;gap:6px;background:#141233ee;padding:7px;border-radius:20px}
+nav button{flex:1;background:none}nav button.sel{background:linear-gradient(90deg,#7b3cff,#00b8d9)}
+#gol{font-size:54px;text-align:center}
+</style></head><body><main>
+<h1>ARENA</h1><small id="up">Atualizando…</small>
+<section id="lives"></section>
+<section id="br" hidden></section>
+<section id="jogo" hidden><div class="c"><b>Disputa de pênaltis</b><p id="plac"></p><div id="gol">🥅</div><p id="msg">Escolha o canto.</p><div class="r"><button class="g" data-l="0">Esquerda</button><button class="g" data-l="1">Meio</button><button class="g" data-l="2">Direita</button></div></div>
+<div class="c"><a href="https://claude.ai/artifact/K7zReQafkzwdC9axtZzwME">Dragões de Quatro Terras</a> <a href="https://claude.ai/artifact/HQKkJWjzcrChPhaJ21kf9N">O Selo da Lua</a></div></section>
+</main><nav><button data-a="lives" class="sel">🔴 Lives</button><button data-a="br">⚽ Brasileirão</button><button data-a="jogo">🎮 Jogos</button></nav>
+<script>
+const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let C=[['Coringa','coringa'],['Gabepeixe','gabepeixe'],['Brabox',''],['Stag','']];
+try{C=JSON.parse(localStorage.kick)||C}catch(e){}
+const st={};
+function lives(){$('lives').innerHTML=C.map(([n,k],i)=>{const s=st[k]||{};
+const txt=!k?'Toque no ✎ e informe o canal':s.on?'<b class="on">● AO VIVO</b> '+E(s.t||''):s.on===false?'⚫ Offline':s.ok===false?'Não consegui verificar. Toque em Kick':'Verificando…';
+return '<div class="c '+(s.on?'live':'')+'"><div class="r"><div class="av">'+E(n[0])+'</div><div class="g"><b>'+E(n)+'</b><br><small>'+txt+'</small></div>'+(k?'<a class="go" target="_blank" href="https://kick.com/'+E(k)+'">Kick</a>':'')+'<button onclick="edita('+i+')" aria-label="Editar canal">✎</button></div></div>'}).join('')}
+function edita(i){const v=prompt('Nome do canal na Kick (o que vem depois de kick.com/)',C[i][1]);if(v===null)return;C[i][1]=v.trim().replace(/[^\w-]/g,'');localStorage.kick=JSON.stringify(C);lives();checa()}
+async function checa(){await Promise.all(C.filter(c=>c[1]).map(async([,k])=>{try{const r=await fetch('https://kick.com/api/v2/channels/'+k,{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!('livestream' in d))throw 0;st[k]={on:!!d.livestream,t:d.livestream&&d.livestream.session_title}}catch(e){st[k]={ok:false}}}));lives()}
+async function jogos(){try{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/bra.1/scoreboard?dates=20270101-20271231&limit=500',{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();
+let ev=(d.events||[]).filter(e=>e.date.startsWith('2027'));
+if(!ev.length){$('br').innerHTML='<div class="c"><b>Brasileirão 2027</b><p>A fonte ainda não traz jogos de 2027. Eles aparecem aqui quando forem publicados.</p></div>';return}
+const t=Date.now(),lim=ev.filter(e=>{const x=new Date(e.date)-t;return x>-6048e5&&x<12096e5});ev=lim.length?lim:ev.slice(0,20);
+$('br').innerHTML=ev.map(e=>{const c=e.competitions[0].competitors,h=c.find(x=>x.homeAway=='home'),a=c.find(x=>x.homeAway=='away'),s=e.status.type;
+return '<div class="c '+(s.state=='in'?'live':'')+'"><small>'+new Date(e.date).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+(s.state=='in'?' · <b class="on">AO VIVO '+E(e.status.displayClock)+'</b>':s.completed?' · Encerrado':'')+'</small><div class="p"><div>'+E(h.team.shortDisplayName)+'</div><div class="s">'+(s.state=='pre'?'x':E(h.score)+' : '+E(a.score))+'</div><div>'+E(a.team.shortDisplayName)+'</div></div></div>'}).join('')}
+catch(e){if(!$('br').innerHTML||$('br').dataset.erro)$('br').innerHTML='<div class="c">Não consegui buscar os jogos agora. Tento de novo em 1 minuto.</div>'}}
+async function tudo(){if(document.hidden)return;await Promise.all([checa(),jogos()]);$('up').textContent='Última tentativa de atualização: '+new Date().toLocaleTimeString('pt-BR')}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(o=>{o.classList.toggle('sel',o==b);$(o.dataset.a).hidden=o!=b})});
+let eu=0,n=0;document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{if(n==5)n=eu=0;const r=Math.random()*3|0,g=+b.dataset.l!=r;n++;eu+=g;$('gol').textContent=g?'⚽':'🧤';$('msg').textContent=(g?'GOOOL!':'Defendeu!')+(n==5?' Fim: '+eu+' de 5. Toque para jogar de novo.':'');$('plac').textContent=eu+' gols em '+n});
+lives();tudo();setInterval(tudo,60000);document.onvisibilitychange=tudo;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
